@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PFP Color Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface-2: #242836;
+      --border: #343a4d;
+      --text: #f3f4f8;
+      --muted: #9aa3b8;
+      --accent: #6c8cff;
+      --accent-hover: #8aa4ff;
+      --success: #3dd68c;
+      --danger: #ff6b7a;
+      --radius: 12px;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(108, 140, 255, 0.18), transparent),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.1rem;
+    }
+
+    .card .hint {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    textarea, input[type="text"], select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font: inherit;
+      padding: 10px 12px;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 280px;
+      resize: vertical;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button, .file-btn {
+      appearance: none;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 18px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:active, .file-btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    .btn-primary:disabled, .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .file-btn {
+      display: inline-block;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .file-btn:hover { border-color: var(--accent); }
+
+    input[type="file"] { display: none; }
+
+    .preview-panel {
+      position: sticky;
+      top: 24px;
+    }
+
+    .preview-circle {
+      width: 220px;
+      height: 220px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      background: #333;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      transition: background 0.2s;
+    }
+
+    .preview-square {
+      width: 220px;
+      height: 220px;
+      margin: 0 auto 20px;
+      border-radius: 16px;
+      border: 3px solid var(--border);
+      background: #333;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      display: none;
+    }
+
+    .hex-display {
+      text-align: center;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat .num {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat .lbl {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .progress-wrap.active { display: block; }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      transition: width 0.2s;
+    }
+
+    .progress-text {
+      margin-top: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.ok { background: rgba(61, 214, 140, 0.12); color: var(--success); }
+    .status.err { background: rgba(255, 107, 122, 0.12); color: var(--danger); }
+
+    .examples {
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .examples code {
+      color: var(--text);
+      font-family: "Cascadia Code", "Consolas", monospace;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .toggle-row input { width: auto; accent-color: var(--accent); }
+    .toggle-row span { font-size: 0.9rem; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>PFP Color Generator</h1>
+      <p>Paste hex codes, generate solid-color profile pics, download as ZIP.</p>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Bulk generator</h2>
+        <p class="hint">One color per line. Optional username before the hex (comma, tab, or space).</p>
+
+        <textarea id="hexList" placeholder="#FF5733
+#2ECC71
+account_01,#3498DB
+account_02 9B59B6
+account_03	E74C3C"></textarea>
+
+        <div class="row-3">
+          <div>
+            <label for="size">Image size</label>
+            <select id="size">
+              <option value="320">320 × 320</option>
+              <option value="512">512 × 512</option>
+              <option value="1080" selected>1080 × 1080 (IG)</option>
+            </select>
+          </div>
+          <div>
+            <label for="format">Shape</label>
+            <select id="format">
+              <option value="square">Square</option>
+              <option value="circle" selected>Circle</option>
+            </select>
+          </div>
+          <div>
+            <label for="prefix">Filename prefix</label>
+            <input type="text" id="prefix" placeholder="pfp" value="pfp" />
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <input type="checkbox" id="useLabel" checked />
+          <span>Use account name as filename when provided</span>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="generateZip">Generate &amp; Download ZIP</button>
+          <label class="file-btn">
+            Import CSV
+            <input type="file" id="csvFile" accept=".csv,.txt" />
+          </label>
+          <button class="btn-secondary" id="clearList">Clear</button>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text" id="progressText">0 / 0</div>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="examples">
+          <strong>Accepted formats:</strong><br />
+          <code>#AABBCC</code> &nbsp;·&nbsp;
+          <code>AABBCC</code> &nbsp;·&nbsp;
+          <code>username,#AABBCC</code> &nbsp;·&nbsp;
+          <code>username AABBCC</code><br />
+          CSV columns: <code>username,hex</code> or <code>hex</code> only
+        </div>
+      </div>
+
+      <div class="preview-panel">
+        <div class="card">
+          <h2>Quick preview</h2>
+          <p class="hint">Test a single color before bulk export.</p>
+
+          <label for="singleHex">Hex color</label>
+          <input type="text" id="singleHex" placeholder="#6C8CFF" value="#6C8CFF" />
+
+          <div class="preview-circle" id="previewCircle"></div>
+          <div class="preview-square" id="previewSquare"></div>
+          <div class="hex-display" id="hexDisplay">#6C8CFF</div>
+
+          <button class="btn-primary" id="downloadSingle" style="width:100%">Download this PFP</button>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="num" id="validCount">0</div>
+              <div class="lbl">Valid lines</div>
+            </div>
+            <div class="stat">
+              <div class="num" id="invalidCount">0</div>
+              <div class="lbl">Skipped</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="canvas" style="display:none"></canvas>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const HEX_RE = /^#?([0-9A-Fa-f]{6})$/;
+
+    function normalizeHex(raw) {
+      const s = String(raw || "").trim();
+      const m = s.match(HEX_RE);
+      if (!m) return null;
+      return "#" + m[1].toUpperCase();
+    }
+
+    function parseLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#") && !trimmed.slice(1).match(/[0-9A-Fa-f]/)) return null;
+
+      const parts = trimmed.split(/[,\t]+/).map((p) => p.trim()).filter(Boolean);
+      if (parts.length === 1) {
+        const hex = normalizeHex(parts[0]);
+        return hex ? { label: "", hex } : null;
+      }
+
+      let label = "";
+      let hexRaw = "";
+      if (parts.length >= 2) {
+        const a = normalizeHex(parts[0]);
+        const b = normalizeHex(parts[1]);
+        if (a && !b) return { label: parts[0], hex: a };
+        if (!a && b) return { label: parts[0], hex: b };
+        if (a) return { label: "", hex: a };
+        label = parts[0];
+        hexRaw = parts.slice(1).join(" ");
+      } else {
+        const spaced = trimmed.split(/\s+/);
+        if (spaced.length >= 2) {
+          label = spaced[0];
+          hexRaw = spaced.slice(1).join("");
+        }
+      }
+
+      const hex = normalizeHex(hexRaw || parts[parts.length - 1]);
+      if (!hex) {
+        const onlyHex = normalizeHex(trimmed);
+        if (onlyHex) return { label: "", hex: onlyHex };
+        return null;
+      }
+      return { label, hex };
+    }
+
+    function parseAll(text) {
+      const lines = text.split(/\r?\n/);
+      const valid = [];
+      let invalid = 0;
+      for (const line of lines) {
+        const item = parseLine(line);
+        if (item) valid.push(item);
+        else if (line.trim()) invalid++;
+      }
+      return { valid, invalid };
+    }
+
+    function sanitizeFilename(name) {
+      return String(name)
+        .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
+        .replace(/\s+/g, "_")
+        .slice(0, 80) || "pfp";
+    }
+
+    function renderPng(hex, size, shape) {
+      const canvas = $("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      if (shape === "circle") {
+        ctx.clearRect(0, 0, size, size);
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        ctx.fillStyle = hex;
+        ctx.fill();
+      } else {
+        ctx.fillStyle = hex;
+        ctx.fillRect(0, 0, size, size);
+      }
+
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), "image/png");
+      });
+    }
+
+    function updatePreview() {
+      const hex = normalizeHex($("singleHex").value) || "#333333";
+      $("previewCircle").style.background = hex;
+      $("previewSquare").style.background = hex;
+      $("hexDisplay").textContent = hex;
+      const shape = $("format").value;
+      $("previewCircle").style.display = shape === "circle" ? "block" : "none";
+      $("previewSquare").style.display = shape === "square" ? "block" : "none";
+    }
+
+    function updateCounts() {
+      const { valid, invalid } = parseAll($("hexList").value);
+      $("validCount").textContent = valid.length;
+      $("invalidCount").textContent = invalid;
+    }
+
+    function showStatus(msg, ok) {
+      const el = $("status");
+      el.textContent = msg;
+      el.className = "status show " + (ok ? "ok" : "err");
+    }
+
+    function hideStatus() {
+      $("status").className = "status";
+    }
+
+    async function downloadSingle() {
+      const hex = normalizeHex($("singleHex").value);
+      if (!hex) {
+        showStatus("Enter a valid 6-digit hex color.", false);
+        return;
+      }
+      const size = parseInt($("size").value, 10);
+      const shape = $("format").value;
+      const blob = await renderPng(hex, size, shape);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${$("prefix").value || "pfp"}_${hex.slice(1)}.png`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showStatus("Downloaded single PFP.", true);
+    }
+
+    async function generateZip() {
+      hideStatus();
+      const { valid, invalid } = parseAll($("hexList").value);
+      if (!valid.length) {
+        showStatus("No valid hex colors found. Check your list format.", false);
+        return;
+      }
+
+      const size = parseInt($("size").value, 10);
+      const shape = $("format").value;
+      const prefix = sanitizeFilename($("prefix").value || "pfp");
+      const useLabel = $("useLabel").checked;
+      const zip = new JSZip();
+      const used = new Set();
+
+      const wrap = $("progressWrap");
+      const fill = $("progressFill");
+      const text = $("progressText");
+      wrap.classList.add("active");
+      $("generateZip").disabled = true;
+
+      for (let i = 0; i < valid.length; i++) {
+        const { label, hex } = valid[i];
+        const blob = await renderPng(hex, size, shape);
+
+        let base;
+        if (useLabel && label) {
+          base = sanitizeFilename(label);
+        } else {
+          base = `${prefix}_${hex.slice(1)}`;
+        }
+
+        let fname = `${base}.png`;
+        let n = 2;
+        while (used.has(fname)) {
+          fname = `${base}_${n}.png`;
+          n++;
+        }
+        used.add(fname);
+        zip.file(fname, blob);
+
+        const pct = Math.round(((i + 1) / valid.length) * 100);
+        fill.style.width = pct + "%";
+        text.textContent = `${i + 1} / ${valid.length}`;
+
+        if (i % 50 === 0) await new Promise((r) => setTimeout(r, 0));
+      }
+
+      const zipBlob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 3 },
+      });
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = `pfp_colors_${stamp}_${valid.length}.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+
+      wrap.classList.remove("active");
+      $("generateZip").disabled = false;
+
+      let msg = `Done! ${valid.length} image${valid.length === 1 ? "" : "s"} in ZIP.`;
+      if (invalid) msg += ` (${invalid} line${invalid === 1 ? "" : "s"} skipped)`;
+      showStatus(msg, true);
+    }
+
+    $("csvFile").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).filter((l) => l.trim());
+      const out = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (i === 0 && /hex/i.test(line) && !normalizeHex(line.split(",")[1] || line.split(",")[0])) continue;
+        const cols = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+        if (cols.length >= 2) {
+          const hex = normalizeHex(cols.find((c) => normalizeHex(c)) || cols[1]);
+          const label = cols.find((c) => !normalizeHex(c)) || cols[0];
+          if (hex) out.push(`${label},${hex}`);
+        } else {
+          out.push(line);
+        }
+      }
+      $("hexList").value = out.join("\n");
+      updateCounts();
+      showStatus(`Imported ${out.length} rows from CSV.`, true);
+      e.target.value = "";
+    });
+
+    $("hexList").addEventListener("input", updateCounts);
+    $("singleHex").addEventListener("input", updatePreview);
+    $("format").addEventListener("change", updatePreview);
+    $("generateZip").addEventListener("click", generateZip);
+    $("downloadSingle").addEventListener("click", downloadSingle);
+    $("clearList").addEventListener("click", () => {
+      $("hexList").value = "";
+      updateCounts();
+      hideStatus();
+    });
+
+    updatePreview();
+    updateCounts();
+  </script>
+</body>
+</html>

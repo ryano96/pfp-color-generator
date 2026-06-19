@@ -1,0 +1,9 @@
+# Render static site — PFP Color Generator
+# Dashboard: New → Blueprint → connect GitHub repo
+
+services:
+  - type: web
+    name: pfp-color-generator
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
