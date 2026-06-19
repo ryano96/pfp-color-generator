@@ -32,22 +32,23 @@
         var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding: 24px;
+      padding: 20px;
+      padding-bottom: max(20px, env(safe-area-inset-bottom));
     }
 
     .wrap {
       width: 100%;
-      max-width: 720px;
+      max-width: 420px;
     }
 
     header {
       text-align: center;
-      margin-bottom: 32px;
+      margin-bottom: 24px;
     }
 
     header h1 {
       margin: 0 0 8px;
-      font-size: 2rem;
+      font-size: clamp(1.5rem, 5vw, 2rem);
       font-weight: 700;
       letter-spacing: -0.02em;
     }
@@ -55,53 +56,66 @@
     header p {
       margin: 0;
       color: var(--muted);
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 280px;
-      gap: 20px;
-      align-items: stretch;
-    }
-
-    @media (max-width: 640px) {
-      .grid { grid-template-columns: 1fr; }
+      font-size: 0.95rem;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 28px;
+      padding: 24px 20px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      justify-content: center;
       align-items: center;
       text-align: center;
     }
 
-    .card-action {
-      min-height: 280px;
+    .preview-circle {
+      width: min(200px, 55vw);
+      height: min(200px, 55vw);
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      background: #333;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      transition: background 0.25s ease;
+      margin-bottom: 16px;
     }
 
-    .card-action p {
-      margin: 0 0 24px;
+    .hex-display {
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .size-hint {
+      font-size: 0.8rem;
       color: var(--muted);
-      font-size: 0.95rem;
-      max-width: 240px;
+      margin-bottom: 20px;
+    }
+
+    .actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     button {
       appearance: none;
       border: none;
       border-radius: 10px;
-      padding: 14px 28px;
+      padding: 16px 20px;
+      min-height: 52px;
       font: inherit;
       font-size: 1rem;
       font-weight: 600;
       cursor: pointer;
+      width: 100%;
       transition: background 0.15s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     button:active { transform: scale(0.98); }
@@ -109,8 +123,6 @@
     .btn-random {
       background: var(--accent);
       color: #fff;
-      width: 100%;
-      max-width: 260px;
     }
 
     .btn-random:hover { background: var(--accent-hover); }
@@ -119,34 +131,58 @@
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
-      width: 100%;
-      margin-top: 16px;
     }
 
     .btn-download:hover { border-color: var(--accent); }
 
-    .preview-circle {
-      width: 200px;
-      height: 200px;
-      border-radius: 50%;
-      border: 3px solid var(--border);
-      background: #333;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-      transition: background 0.25s ease;
-      margin-bottom: 18px;
-    }
-
-    .hex-display {
-      font-family: "Cascadia Code", "Consolas", monospace;
-      font-size: 1.25rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .size-hint {
-      font-size: 0.8rem;
+    .mobile-hint {
+      margin: 14px 0 0;
+      font-size: 0.82rem;
       color: var(--muted);
-      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+
+    .save-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      padding-bottom: max(20px, env(safe-area-inset-bottom));
+      z-index: 100;
+    }
+
+    .save-overlay.open { display: flex; }
+
+    .save-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .save-panel img {
+      width: min(260px, 70vw);
+      height: min(260px, 70vw);
+      border-radius: 50%;
+      margin-bottom: 14px;
+    }
+
+    .save-panel p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .save-panel button {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
     }
   </style>
 </head>
@@ -157,18 +193,25 @@
       <p>Random solid color for Instagram profile pics.</p>
     </header>
 
-    <div class="grid">
-      <div class="card card-action">
-        <p>Click to get a new random color for the next account.</p>
+    <div class="card">
+      <div class="preview-circle" id="preview"></div>
+      <div class="hex-display" id="hexDisplay">#------</div>
+      <div class="size-hint">1080 × 1080 circle</div>
+
+      <div class="actions">
         <button class="btn-random" id="randomize">Random Color</button>
+        <button class="btn-download" id="download">Save PFP</button>
       </div>
 
-      <div class="card">
-        <div class="preview-circle" id="preview"></div>
-        <div class="hex-display" id="hexDisplay">#------</div>
-        <div class="size-hint">1080 × 1080 circle</div>
-        <button class="btn-download" id="download">Download PFP</button>
-      </div>
+      <p class="mobile-hint" id="saveHint">On iPhone: tap Save, then press and hold the image to save to Photos.</p>
+    </div>
+  </div>
+
+  <div class="save-overlay" id="saveOverlay" aria-hidden="true">
+    <div class="save-panel">
+      <img id="saveImage" alt="Profile picture preview" />
+      <p>Press and hold the image → <strong>Save to Photos</strong></p>
+      <button type="button" id="closeSave">Done</button>
     </div>
   </div>
 
@@ -177,6 +220,9 @@
   <script>
     const SIZE = 1080;
     let currentHex = "";
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
     function randomHex() {
       const n = Math.floor(Math.random() * 0xffffff);
@@ -204,18 +250,62 @@
       });
     }
 
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function showSaveOverlay(blob) {
+      const url = URL.createObjectURL(blob);
+      const img = document.getElementById("saveImage");
+      const overlay = document.getElementById("saveOverlay");
+      img.onload = () => URL.revokeObjectURL(url);
+      img.src = url;
+      overlay.classList.add("open");
+      overlay.setAttribute("aria-hidden", "false");
+    }
+
+    async function savePfp() {
+      const blob = await renderPng(currentHex);
+      const filename = `pfp_${currentHex.slice(1)}.png`;
+      const file = new File([blob], filename, { type: "image/png" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
+      }
+
+      if (isIOS) {
+        showSaveOverlay(blob);
+        return;
+      }
+
+      triggerDownload(blob, filename);
+    }
+
     document.getElementById("randomize").addEventListener("click", () => {
       setColor(randomHex());
     });
 
-    document.getElementById("download").addEventListener("click", async () => {
-      const blob = await renderPng(currentHex);
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `pfp_${currentHex.slice(1)}.png`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+    document.getElementById("download").addEventListener("click", savePfp);
+
+    document.getElementById("closeSave").addEventListener("click", () => {
+      const overlay = document.getElementById("saveOverlay");
+      overlay.classList.remove("open");
+      overlay.setAttribute("aria-hidden", "true");
     });
+
+    document.getElementById("saveHint").style.display = isIOS ? "block" : "none";
 
     setColor(randomHex());
   </script>
